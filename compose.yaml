@@ -34,7 +34,7 @@ services:
   # --- Kong Gateway ---
   database:
     <<: *default
-    image: postgres:13
+    image: postgres:16
     container_name: database
     environment:
       POSTGRES_USER: kong
@@ -49,7 +49,7 @@ services:
       retries: 3
   migrations:
     <<: *default
-    image: &kong-gateway-image kong/kong-gateway:3.11
+    image: &kong-gateway-image kong/kong-gateway:3.12.0.0
     container_name: migrations
     depends_on:
       - database
@@ -96,11 +96,12 @@ services:
     working_dir: /files
     container_name: deck
     command:
-      ["gateway", "sync", "--kong-addr", "http://gateway:8001", "basic.yaml"]
+      ["gateway", "sync", "--kong-addr", "http://gateway:8001", "kong.yaml"]
     environment:
       DECK_OPENAI_API_KEY: ${DECK_OPENAI_API_KEY:-}
+      DECK_COHERE_API_KEY: ${DECK_COHERE_API_KEY:-}
     volumes:
-      - ./config/kong/basic.yaml:/files/basic.yaml
+      - ./config/kong/kong.yaml:/files/kong.yaml
     depends_on:
       - gateway
 
