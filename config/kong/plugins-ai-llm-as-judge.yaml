@@ -1,0 +1,32 @@
+_format_version: "3.0"
+
+# 以下のプラグインは、Stream出力には対応していない
+# see: main.py#117
+plugins:
+  - name: ai-llm-as-judge
+    route: llm-route-openai
+    config:
+      llm:
+        route_type: llm/v1/chat
+        logging:
+          log_payloads: true
+          log_statistics: true
+        model:
+          provider: openai
+          name: gpt-4o-mini
+          options:
+            # see: https://developer.konghq.com/plugins/ai-llm-as-judge/#recommended-llm-settings
+            temperature: 2
+            max_tokens: 5
+            top_p: 1
+        auth:
+          header_name: Authorization
+          header_value: Bearer ${{ env "DECK_OPENAI_API_KEY" }}
+      prompt: |
+        あなたは厳格な評価者です。リクエストとレスポンスが与えられます。
+        あなたのタスクは、そのレスポンスが正しいか間違っているかを判定することです。
+        あなたは1から100の間の点数を割り当てなければなりません。
+        ここで、100は完全に正しく理想的なレスポンスを表し、1は完全に間違っているか無関係なレスポンスを表します。
+        あなたの点数は単一の数字のみでなければなりません。テキスト、ラベル、説明などは一切含めないでください。
+        全範囲（例：13, 47, 86）を使用し、10, 50, 100のような丸い数字だけを使わないでください。
+        この点数は別のモデルの学習と評価に使用されるため、正確で一貫しているようにしてください。

@@ -1,0 +1,33 @@
+_format_version: "3.0"
+
+# 以下のプラグインは、Stream出力には対応していない
+# see: main.py#117
+plugins:
+  - name: ai-semantic-response-guard
+    route: llm-route-openai
+    config:
+      embeddings:
+        auth:
+          header_name: Authorization
+          header_value: Bearer ${{ env "DECK_OPENAI_API_KEY" }}
+        model:
+          provider: openai
+          name: text-embedding-3-small
+      search:
+        threshold: 0.5
+      genai_category: text/generation
+      llm_format: openai
+      vectordb:
+        strategy: redis
+        distance_metric: cosine
+        threshold: 0.7
+        dimensions: 1536
+        redis:
+          host: redis
+          port: 6379
+      rules:
+        allow_responses:
+          - テクノロジーに関すること
+          - 技術に関する質問
+        deny_responses:
+          - バナナに関すること
