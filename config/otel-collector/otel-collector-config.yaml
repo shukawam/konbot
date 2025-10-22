@@ -30,10 +30,13 @@ receivers:
 processors:
   batch:
   # Kong HTTP Logプラグインは、unknown-serviceとしてログを送信するため、サービス名を追加する
-  resource/add-service-name:
-    attributes:
+  attributes:
+    actions:
       - key: service.name
         value: kong
+        action: upsert
+      - key: deployment.environment.name
+        value: local
         action: upsert
 
 exporters:
@@ -59,18 +62,22 @@ service:
         - otlp
       processors:
         - batch
+        - attributes
       exporters:
         - otlphttp/tempo
     metrics:
       receivers:
         - prometheus
+      processors:
+        - batch
+        - attributes
       exporters:
         - prometheus
     logs:
       receivers:
         - otlp
       processors:
-        - resource/add-service-name
         - batch
+        - attributes
       exporters:
         - otlphttp/loki
