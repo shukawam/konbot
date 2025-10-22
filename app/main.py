@@ -13,6 +13,7 @@ plans = {
     },
 }
 
+is_stream = os.getenv("STREAM", True)
 
 
 def update_model_name() -> None:
@@ -104,20 +105,33 @@ if prompt := st.chat_input("どうしましたか 🦍？"):
                     "apikey": apikey,
                 },
             )
-            stream = client.chat.completions.create(
-                model=model_name,
-                messages=[
-                    {"role": m["role"], "content": m["content"]}
-                    for m in st.session_state.messages
-                ],
-                max_tokens=max_tokens,
-                temperature=temperature,
-                stream=True,
-            )
-            for chunk in stream:
-                full_response += chunk.choices[0].delta.content or ""
-                message_placeholder.markdown(full_response + "▌")
-            message_placeholder.markdown(full_response)
+            if is_stream == True:
+                stream = client.chat.completions.create(
+                    model=model_name,
+                    messages=[
+                        {"role": m["role"], "content": m["content"]}
+                        for m in st.session_state.messages
+                    ],
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                    stream=True,
+                )
+                for chunk in stream:
+                    full_response += chunk.choices[0].delta.content or ""
+                    message_placeholder.markdown(full_response + "▌")
+                message_placeholder.markdown(full_response)
+            else:
+                response = client.chat.completions.create(
+                    model=model_name,
+                    messages=[
+                        {"role": m["role"], "content": m["content"]}
+                        for m in st.session_state.messages
+                    ],
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                )
+                # 同期で返す場合はこちらを使う
+                message_placeholder.markdown(response.choices[0].message.content)
         except Exception as e:
             st.error(f"An error occurred: {e}")
             full_response = f"ウホッ！エラーが発生したゴリ..."
