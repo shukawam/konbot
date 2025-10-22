@@ -23,6 +23,7 @@ services:
       - 8501:8501
     environment:
       GATEWAY_ENDPOINT: http://gateway:8000
+      # STREAM: false
     develop:
       watch:
         - action: sync
