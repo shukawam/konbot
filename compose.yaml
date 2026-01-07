@@ -50,10 +50,11 @@ services:
       retries: 3
   migrations:
     <<: *default
-    image: &kong-gateway-image kong/kong-gateway:3.12.0.0
+    image: &kong-gateway-image kong/kong-gateway:3.13
     container_name: migrations
     depends_on:
-      - database
+      database:
+        condition: service_healthy
     command: kong migrations bootstrap
     environment:
       <<: *kong-env
@@ -62,7 +63,8 @@ services:
     image: *kong-gateway-image
     container_name: gateway
     depends_on:
-      - migrations
+      migrations:
+        condition: service_completed_successfully
     ports:
       - 8000:8000
       - 8001:8001
@@ -82,15 +84,10 @@ services:
       # Logging settings
       KONG_PROXY_ACCESS_LOG: /dev/stdout
       KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_STATUS_ACCESS_LOG: /dev/stdout
+      KONG_STATUS_ERROR_LOG: /dev/stdout
       KONG_PROXY_ERROR_LOG: /dev/stderr
       KONG_ADMIN_ERROR_LOG: /dev/stderr
-    healthcheck:
-      test:
-        ["CMD-SHELL", "curl -f http://localhost:8100/status/ready || exit 1"]
-      interval: 5s
-      timeout: 30s
-      retries: 5
-      start_period: 20s
   deck:
     <<: *default
     image: kong/deck:v1.49.0
@@ -115,19 +112,19 @@ services:
       - 6379:6379
 
   # --- AI Compress Service
-  compressor:
-    <<: *default
-    image: kong/ai-compress-service:v0.0.2
-    container_name: compressor
-    ports:
-      - 8080
-    environment:
-      LLMLINGUA_DEVICE_MAP: cpu
+  # compressor:
+  #   <<: *default
+  #   image: kong/ai-compress-service:v0.0.2
+  #   container_name: compressor
+  #   ports:
+  #     - 8080
+  #   environment:
+  #     LLMLINGUA_DEVICE_MAP: cpu
 
   # --- Tempo ---
   tempo-init:
     <<: *default
-    image: &tempoImage grafana/tempo:2.8.0
+    image: busybox
     container_name: tempo_init
     user: root
     entrypoint:
@@ -145,7 +142,7 @@ services:
       - MEMCACHED_THREADS=4 # Number of threads to use
   tempo:
     <<: *default
-    image: *tempoImage
+    image: grafana/tempo:2.8.0
     container_name: tempo
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
@@ -171,20 +168,10 @@ services:
     ports:
       - 9090
 
-  # --- Fluent Bit ---
-  fluent-bit:
-    <<: *default
-    image: fluent/fluent-bit:3.1.2
-    container_name: fluent-bit
-    command:
-      - "--config=/fluent-bit/etc/fluent-bit.yaml"
-    volumes:
-      - ./config/fluent-bit/fluent-bit.yaml:/fluent-bit/etc/fluent-bit.yaml
-
   # --- Loki ---
   loki-init:
     <<: *default
-    image: &lokiImage grafana/loki:3.5.1
+    image: busybox
     container_name: loki_init
     user: root
     entrypoint:
@@ -194,7 +181,7 @@ services:
   loki:
     <<: *default
     container_name: loki
-    image: *lokiImage
+    image: grafana/loki:3.5.1
     command: "-config.file=/etc/loki/loki.yaml"
     environment:
       LOG_CLUSTER_DEPTH: "8"
