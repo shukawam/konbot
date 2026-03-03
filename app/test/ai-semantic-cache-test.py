@@ -14,7 +14,7 @@ client = OpenAI(
 
 def exec(msg: str = None, max_tokens: int = 1024, temperature: float = 0.7):
     client = OpenAI(
-        api_key="use-kong-gateway-settings", base_url=f"{GATEWAY_ENDPOINT}/chat"
+        api_key="use-kong-gateway-settings", base_url=f"{GATEWAY_ENDPOINT}/openai/gpt-4o-mini"
     )
     stream = client.chat.completions.create(
         model="gpt-4o-mini",
@@ -22,6 +22,7 @@ def exec(msg: str = None, max_tokens: int = 1024, temperature: float = 0.7):
         max_tokens=max_tokens,
         temperature=temperature,
         stream=True,
+        extra_headers={"apikey": "paid-key"}
     )
     for chunk in stream:
         print(chunk.choices[0].delta.content, end="", flush=True)
